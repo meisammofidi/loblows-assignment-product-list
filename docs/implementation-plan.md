@@ -29,7 +29,7 @@ Three layers. Each layer depends only on the one below it:
 │ useInView, useColumns, URL state (useSearchParams)           │
 ├─ Pure domain logic (no React) ──────────────────────────────┤
 │ buildGridItems(products, slots, cols), dedupeById,           │
-│ paginate(items, offset, limit)  → easy to unit-test          │
+│ paginate(items, offset, limit)  → easy to read and reuse     │
 ├─ BFF (Next.js route handlers, server only) ─────────────────┤
 │ /api/products?category&offset&limit, /api/categories        │
 │ → hides the Fake Store API, adds pagination, caching,        │
@@ -93,7 +93,7 @@ If time runs short, cut in this order: skeleton polish → categories endpoint (
 ## How to direct the AI (to show on camera)
 - One vertical slice per prompt, each stating the files, contracts and the "done when" from the table.
 - Read every diff before accepting it. Things AI often gets wrong here: observer without a `hasNextPage` guard; banner index off by one (`afterRow * cols`, not `-1`); hard-coded column count; insertion logic leaking into `ProductGrid`; missing `key`s; `any` types; fetching in `useEffect` instead of the query hook.
-- Have the agent write a small unit check for `buildGridItems` (pure function, cheap to test), even though full test coverage isn't required.
+- No automated tests for this assignment (decided during the session). Verify each step in the browser instead (see Verification).
 
 ## Verification
 - `npx tsc --noEmit` and `npm run lint` pass.

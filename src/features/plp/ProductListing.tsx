@@ -1,8 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { buildGridItems } from "@/features/rich-content/buildGridItems";
+import { richContentConfig } from "@/features/rich-content/config";
 import { useCategories } from "@/hooks/useCategories";
 import { useCategoryParam } from "@/hooks/useCategoryParam";
+import { useColumns } from "@/hooks/useColumns";
 import { useInView } from "@/hooks/useInView";
 import { useInfiniteProducts } from "@/hooks/useInfiniteProducts";
 import type { Product } from "@/types/product";
@@ -56,9 +59,11 @@ export function ProductListing() {
     setAddedIds((prev) => new Set(prev).add(product.id));
   }, []);
 
+  // Rich content is placed by row, so the live column count is needed.
+  const columns = useColumns();
   const items = useMemo<GridItem[]>(
-    () => products.map((product) => ({ kind: "product", key: `product-${product.id}`, product })),
-    [products],
+    () => buildGridItems(products, richContentConfig, columns, !hasNextPage),
+    [products, columns, hasNextPage],
   );
 
   return (
