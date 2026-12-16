@@ -5,9 +5,11 @@ A mock e-commerce product listing page built on the [Fake Store API](https://fak
 **Features**
 - Responsive product grid: 2 columns on mobile, 3 on tablet, 4 on desktop.
 - Reusable product tiles with image, title, price, rating and Add to Cart. No real cart.
-- Category filter that is kept in the URL (`?category=`), so it can be shared. It can be cleared, and the Back button undoes it, all without a page refresh.
+- Filters for category, price range (Under $25 / $25–$100 / $100+) and rating (4★ & up). They combine, each applied filter can be removed, "Clear all" resets them, and a result count is shown.
+- Sorting: Featured, Price low→high, Price high→low, Top Rated (weighted by review count), Most Reviewed.
+- Filters and sort live in the URL (`?category=&price=&rating=&sort=`), so a view can be shared and the Back button undoes changes, all without a page refresh.
 - Infinite scroll with no duplicate products. It stops when every matching product is shown.
-- A full-width promo banner inserted after a configured grid row. It works with every screen width, filter and scroll position.
+- A full-width promo banner inserted after a configured grid row. It works with every screen width, filter, sort and scroll position. A "Banner after: Row 1–4" setting in the toolbar lets the user move it (`?bannerRow=`).
 - Loading skeleton, empty state and error states. If a later page fails, the products already loaded stay on screen and the list can be retried.
 
 ## Getting started
@@ -59,9 +61,9 @@ BFF (Next.js route handlers)    GET /api/products?category&offset&limit, GET /ap
 src/
   app/                    page, layout, providers, api/products, api/categories
   config/                 typed env access (server / public)
-  lib/                    fakestore (upstream), api-client (browser → BFF), paginate
+  lib/                    fakestore (upstream), product-query (shared filters + sort model), product-filters, api-client, paginate, format
   hooks/                  data, URL state, scroll position, column count
-  features/plp/           listing container, grid, tile, filter, states/
+  features/plp/           listing container, grid, tile, filters/ (toolbar, chips, selects), states/
   features/rich-content/  config, registry, PromoBanner, buildGridItems
 ```
 
@@ -84,9 +86,11 @@ The banner is defined in [src/features/rich-content/config.ts](src/features/rich
 
 ### Notable decisions
 
-- **TanStack Query `useInfiniteQuery`:** the cache key includes the category, so changing the filter starts a fresh list, and a late response for the old filter can't overwrite it.
+- **Sorting and filtering happen in the BFF, before pagination** ([product-filters.ts](src/lib/product-filters.ts)). If the browser sorted only the pages it had loaded, the order would reshuffle as the user scrolled. Ties are broken by id, so pages never overlap. [product-query.ts](src/lib/product-query.ts) is the one shared definition of parameter names, allowed values and defaults, used by the URL hook, the API client and the route.
+- **TanStack Query `useInfiniteQuery`:** the cache key is the normalized query string, so any filter or sort change starts a fresh list, and a late response for an old query can't overwrite it.
+- **Banner position is a display setting, not part of the query:** changing it re-places the banner without refetching, and uses `replaceState` so it doesn't fill the Back history. The row in `config.ts` stays the default.
 - **Infinite scroll:** an `IntersectionObserver` watches an empty element below the grid and starts loading 400px early. It only loads when another page exists and none is loading, and it doesn't retry a failed page on its own.
-- **URL state:** the filter is written to the URL with `window.history.pushState`. Next.js keeps `useSearchParams` in sync, so there's no server round trip.
+- **URL state:** filters and sort are written to the URL with `window.history.pushState`. Next.js keeps `useSearchParams` in sync, so there's no server round trip.
 - **Next.js 16 Cache Components:** route handlers cache with `'use cache'` and `cacheLife` instead of `revalidate`. The listing sits inside `<Suspense>` because it reads the URL.
 
 ## Out of scope

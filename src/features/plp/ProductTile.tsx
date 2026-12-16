@@ -1,11 +1,6 @@
 import Image from "next/image";
-import { publicEnv } from "@/config/env.public";
+import { formatPrice } from "@/lib/format";
 import type { Product } from "@/types/product";
-
-const priceFormatter = new Intl.NumberFormat(publicEnv.locale, {
-  style: "currency",
-  currency: publicEnv.currency,
-});
 
 export interface ProductTileProps {
   product: Product;
@@ -46,7 +41,7 @@ export function ProductTile({ product, isAdded = false, eager = false, onAddToCa
         {rating.rate.toFixed(1)} <span className="text-gray-400">({rating.count})</span>
       </p>
 
-      <p className="mt-auto pt-2 text-lg font-semibold">{priceFormatter.format(price)}</p>
+      <p className="mt-auto pt-2 text-lg font-semibold">{formatPrice(price)}</p>
 
       <button
         type="button"

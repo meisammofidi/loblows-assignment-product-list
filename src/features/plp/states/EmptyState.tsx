@@ -8,7 +8,7 @@ export function EmptyState({ onClearFilter }: EmptyStateProps) {
     <div className="rounded-lg border border-dashed border-gray-300 px-6 py-16 text-center">
       <p className="text-lg font-semibold">No products found</p>
       <p className="mt-1 text-sm text-gray-500">
-        {onClearFilter ? "Nothing matches this filter." : "There are no products to show right now."}
+        {onClearFilter ? "Nothing matches these filters." : "There are no products to show right now."}
       </p>
       {onClearFilter && (
         <button
@@ -16,7 +16,7 @@ export function EmptyState({ onClearFilter }: EmptyStateProps) {
           onClick={onClearFilter}
           className="mt-4 rounded-md bg-gray-900 px-4 py-2 text-sm font-medium text-white hover:bg-gray-700"
         >
-          Clear filter
+          Clear all filters
         </button>
       )}
     </div>

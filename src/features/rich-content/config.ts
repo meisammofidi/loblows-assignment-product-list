@@ -17,3 +17,13 @@ export const richContentConfig: readonly RichContentSlot[] = [
     },
   },
 ];
+
+/**
+ * Grid setting that lets the user move one slot ("Banner after row" in the
+ * toolbar). The slot's `afterRow` above is the default; the user's choice is
+ * kept in the URL as ?bannerRow=.
+ */
+export const bannerPlacementSetting = {
+  slotId: "holiday-sale",
+  rowOptions: [1, 2, 3, 4],
+} as const;

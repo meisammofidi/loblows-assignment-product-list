@@ -2,14 +2,23 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { buildGridItems } from "@/features/rich-content/buildGridItems";
-import { richContentConfig } from "@/features/rich-content/config";
+import { bannerPlacementSetting, richContentConfig } from "@/features/rich-content/config";
+import { getSlotRow, withSlotRow } from "@/features/rich-content/placement";
+import { useBannerRowParam } from "@/hooks/useBannerRowParam";
 import { useCategories } from "@/hooks/useCategories";
-import { useCategoryParam } from "@/hooks/useCategoryParam";
 import { useColumns } from "@/hooks/useColumns";
 import { useInView } from "@/hooks/useInView";
 import { useInfiniteProducts } from "@/hooks/useInfiniteProducts";
+import { useProductQueryParams } from "@/hooks/useProductQueryParams";
+import {
+  CLEAR_ALL_FILTERS,
+  clearFilterPatch,
+  hasActiveFilters,
+  type FilterKey,
+  type ProductQuery,
+} from "@/lib/product-query";
 import type { Product } from "@/types/product";
-import { CategoryFilter } from "./CategoryFilter";
+import { ProductToolbar } from "./filters/ProductToolbar";
 import { ProductGrid } from "./ProductGrid";
 import { ProductTile } from "./ProductTile";
 import { EmptyState } from "./states/EmptyState";
@@ -23,7 +32,7 @@ import type { GridItem } from "./types";
  * position) to the pure UI components.
  */
 export function ProductListing() {
-  const [category, setCategory] = useCategoryParam();
+  const { query, updateQuery } = useProductQueryParams();
   const { data: categories = [] } = useCategories();
   const {
     products,
@@ -37,16 +46,18 @@ export function ProductListing() {
     fetchNextPage,
     isFetchingNextPage,
     isFetchNextPageError,
-  } = useInfiniteProducts(category);
+  } = useInfiniteProducts(query);
 
-  // A new filter starts a new list, so jump back to the top of it.
-  const handleCategoryChange = useCallback(
-    (next: string | null) => {
-      setCategory(next);
+  // Any filter or sort change starts a new list, so jump back to the top of it.
+  const changeQuery = useCallback(
+    (patch: Partial<ProductQuery>) => {
+      updateQuery(patch);
       window.scrollTo({ top: 0 });
     },
-    [setCategory],
+    [updateQuery],
   );
+  const removeFilter = useCallback((key: FilterKey) => changeQuery(clearFilterPatch(key)), [changeQuery]);
+  const clearFilters = useCallback(() => changeQuery(CLEAR_ALL_FILTERS), [changeQuery]);
 
   // Start loading a little before the user reaches the bottom.
   const { ref: sentinelRef, inView } = useInView<HTMLDivElement>("400px");
@@ -65,11 +76,19 @@ export function ProductListing() {
     setAddedIds((prev) => new Set(prev).add(product.id));
   }, []);
 
+  // Grid setting: the user can move the banner; otherwise the config's row is used.
+  const [userBannerRow, setBannerRow] = useBannerRowParam(bannerPlacementSetting.rowOptions);
+  const defaultBannerRow = getSlotRow(richContentConfig, bannerPlacementSetting.slotId);
+  const slots = useMemo(
+    () => withSlotRow(richContentConfig, bannerPlacementSetting.slotId, userBannerRow),
+    [userBannerRow],
+  );
+
   // Rich content is placed by row, so the live column count is needed.
   const columns = useColumns();
   const items = useMemo<GridItem[]>(
-    () => buildGridItems(products, richContentConfig, columns, !hasNextPage),
-    [products, columns, hasNextPage],
+    () => buildGridItems(products, slots, columns, !hasNextPage),
+    [products, slots, columns, hasNextPage],
   );
 
   // The first row is visible on load, so its images shouldn't be lazy-loaded.
@@ -80,18 +99,23 @@ export function ProductListing() {
 
   return (
     <section aria-label="Products">
-      <div className="sticky top-0 z-10 -mx-4 mb-6 flex flex-wrap items-center justify-between gap-3 border-b border-gray-200 bg-background/95 px-4 py-3 backdrop-blur">
-        <CategoryFilter
-          categories={categories}
-          selected={category}
-          onChange={handleCategoryChange}
-        />
-        {products.length > 0 && (
-          <p className="text-sm text-gray-500" aria-live="polite">
-            Showing {products.length} of {total}
-          </p>
-        )}
-      </div>
+      <ProductToolbar
+        query={query}
+        categories={categories}
+        resultCount={hasData ? total : null}
+        onChange={changeQuery}
+        onRemoveFilter={removeFilter}
+        onClearFilters={clearFilters}
+        bannerRow={
+          defaultBannerRow === null
+            ? undefined
+            : {
+                value: userBannerRow ?? defaultBannerRow,
+                options: bannerPlacementSetting.rowOptions,
+                onChange: setBannerRow,
+              }
+        }
+      />
 
       {isPending && <GridSkeleton />}
 
@@ -101,7 +125,7 @@ export function ProductListing() {
       )}
 
       {hasData && products.length === 0 && (
-        <EmptyState onClearFilter={category ? () => handleCategoryChange(null) : undefined} />
+        <EmptyState onClearFilter={hasActiveFilters(query) ? clearFilters : undefined} />
       )}
 
       {hasData && products.length > 0 && (
