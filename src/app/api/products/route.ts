@@ -1,12 +1,14 @@
 import type { NextRequest } from "next/server";
+import { publicEnv } from "@/config/env.public";
+import { serverEnv } from "@/config/env.server";
 import { getAllProducts } from "@/lib/fakestore";
 import { paginate } from "@/lib/paginate";
 import type { ProductPage } from "@/types/product";
 
-const DEFAULT_LIMIT = 6;
-const MAX_LIMIT = 50;
-/** Small artificial latency in dev so loading states are visible in the demo. */
-const DEV_DELAY_MS = process.env.NODE_ENV === "development" ? 400 : 0;
+const DEFAULT_LIMIT = publicEnv.productsPageSize;
+const MAX_LIMIT = serverEnv.maxPageSize;
+/** Artificial latency (dev only) so loading states are visible in the demo. */
+const DEV_DELAY_MS = serverEnv.devDelayMs;
 
 function toInt(value: string | null, fallback: number): number {
   const n = Number.parseInt(value ?? "", 10);

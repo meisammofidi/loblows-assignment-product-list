@@ -1,9 +1,10 @@
 import Image from "next/image";
+import { publicEnv } from "@/config/env.public";
 import type { Product } from "@/types/product";
 
-const priceFormatter = new Intl.NumberFormat("en-US", {
+const priceFormatter = new Intl.NumberFormat(publicEnv.locale, {
   style: "currency",
-  currency: "USD",
+  currency: publicEnv.currency,
 });
 
 export interface ProductTileProps {

@@ -1,4 +1,6 @@
+import "server-only";
 import { cacheLife } from "next/cache";
+import { serverEnv } from "@/config/env.server";
 import fallbackProducts from "@/data/products.fallback.json";
 import type { Product } from "@/types/product";
 
@@ -7,14 +9,12 @@ import type { Product } from "@/types/product";
  * Fake Store has no offset pagination (20 products total), so we fetch the
  * full list once, cache it, and let the BFF route handlers filter and page it.
  */
-const FAKESTORE_URL = "https://fakestoreapi.com/products";
-
 export async function getAllProducts(): Promise<Product[]> {
   "use cache";
   cacheLife("hours");
 
   try {
-    const res = await fetch(FAKESTORE_URL);
+    const res = await fetch(new URL("/products", serverEnv.fakestoreApiUrl));
     if (!res.ok) throw new Error(`Fake Store responded ${res.status}`);
     return (await res.json()) as Product[];
   } catch (error) {
