@@ -17,3 +17,9 @@ export async function fetchProductPage(params: {
   if (!res.ok) throw new Error(`Failed to load products (${res.status})`);
   return (await res.json()) as ProductPage;
 }
+
+export async function fetchCategories(signal?: AbortSignal): Promise<string[]> {
+  const res = await fetch("/api/categories", { signal });
+  if (!res.ok) throw new Error(`Failed to load categories (${res.status})`);
+  return (await res.json()) as string[];
+}
