@@ -10,11 +10,13 @@ const priceFormatter = new Intl.NumberFormat(publicEnv.locale, {
 export interface ProductTileProps {
   product: Product;
   isAdded?: boolean;
+  /** Load the image right away (for tiles visible on first paint). */
+  eager?: boolean;
   onAddToCart?: (product: Product) => void;
 }
 
 /** Pure presentational tile: props in, markup out. */
-export function ProductTile({ product, isAdded = false, onAddToCart }: ProductTileProps) {
+export function ProductTile({ product, isAdded = false, eager = false, onAddToCart }: ProductTileProps) {
   const { title, image, price, rating } = product;
 
   return (
@@ -24,6 +26,7 @@ export function ProductTile({ product, isAdded = false, onAddToCart }: ProductTi
           src={image}
           alt={title}
           fill
+          loading={eager ? "eager" : "lazy"}
           sizes="(min-width: 1024px) 25vw, (min-width: 768px) 33vw, 50vw"
           className="object-contain"
         />

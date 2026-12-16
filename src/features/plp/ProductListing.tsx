@@ -12,6 +12,10 @@ import type { Product } from "@/types/product";
 import { CategoryFilter } from "./CategoryFilter";
 import { ProductGrid } from "./ProductGrid";
 import { ProductTile } from "./ProductTile";
+import { EmptyState } from "./states/EmptyState";
+import { ErrorState } from "./states/ErrorState";
+import { GridSkeleton } from "./states/GridSkeleton";
+import { ListFooter } from "./states/ListFooter";
 import type { GridItem } from "./types";
 
 /**
@@ -24,7 +28,9 @@ export function ProductListing() {
   const {
     products,
     total,
-    status,
+    hasData,
+    isPending,
+    isError,
     error,
     refetch,
     hasNextPage,
@@ -66,6 +72,12 @@ export function ProductListing() {
     [products, columns, hasNextPage],
   );
 
+  // The first row is visible on load, so its images shouldn't be lazy-loaded.
+  const eagerIds = useMemo(
+    () => new Set(products.slice(0, columns).map((product) => product.id)),
+    [products, columns],
+  );
+
   return (
     <section aria-label="Products">
       <div className="sticky top-0 z-10 -mx-4 mb-6 flex flex-wrap items-center justify-between gap-3 border-b border-gray-200 bg-background/95 px-4 py-3 backdrop-blur">
@@ -74,32 +86,32 @@ export function ProductListing() {
           selected={category}
           onChange={handleCategoryChange}
         />
-        {status === "success" && (
+        {products.length > 0 && (
           <p className="text-sm text-gray-500" aria-live="polite">
             Showing {products.length} of {total}
           </p>
         )}
       </div>
 
-      {/* TODO step 7: replace with Skeleton / Error / Empty state components. */}
-      {status === "pending" && <p className="text-gray-500">Loading products…</p>}
+      {isPending && <GridSkeleton />}
 
-      {status === "error" && (
-        <p className="text-red-600">
-          {error?.message ?? "Something went wrong."}{" "}
-          <button type="button" className="underline" onClick={() => void refetch()}>
-            Retry
-          </button>
-        </p>
+      {/* Only a failed *first* page replaces the grid; a failed later page is shown in ListFooter. */}
+      {!hasData && isError && (
+        <ErrorState message={error?.message} onRetry={() => void refetch()} />
       )}
 
-      {status === "success" && (
+      {hasData && products.length === 0 && (
+        <EmptyState onClearFilter={category ? () => handleCategoryChange(null) : undefined} />
+      )}
+
+      {hasData && products.length > 0 && (
         <>
           <ProductGrid
             items={items}
             renderProduct={(product) => (
               <ProductTile
                 product={product}
+                eager={eagerIds.has(product.id)}
                 isAdded={addedIds.has(product.id)}
                 onAddToCart={handleAddToCart}
               />
@@ -108,18 +120,13 @@ export function ProductListing() {
 
           <div ref={sentinelRef} aria-hidden className="h-px" />
 
-          <div className="py-8 text-center text-sm text-gray-500">
-            {isFetchingNextPage && "Loading more…"}
-            {isFetchNextPageError && (
-              <>
-                Couldn&apos;t load more products.{" "}
-                <button type="button" className="underline" onClick={() => void fetchNextPage()}>
-                  Try again
-                </button>
-              </>
-            )}
-            {!hasNextPage && `You've seen all ${total} products.`}
-          </div>
+          <ListFooter
+            total={total}
+            hasNextPage={hasNextPage}
+            isFetchingNextPage={isFetchingNextPage}
+            isFetchNextPageError={isFetchNextPageError}
+            onRetry={() => void fetchNextPage()}
+          />
         </>
       )}
     </section>

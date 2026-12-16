@@ -31,7 +31,14 @@ export function useInfiniteProducts(category: string | null) {
   return {
     products,
     total: query.data?.pages[0]?.total ?? 0,
-    status: query.status,
+    /**
+     * True once any page has loaded. Use this, not `status`, to decide whether
+     * to show the grid: when a *later* page fails, TanStack Query sets
+     * status to "error" but keeps the pages that already loaded.
+     */
+    hasData: query.data !== undefined,
+    isPending: query.isPending,
+    isError: query.isError,
     error: query.error,
     refetch: query.refetch,
     hasNextPage: query.hasNextPage,

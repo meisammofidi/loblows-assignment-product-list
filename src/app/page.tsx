@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { ProductListing } from "@/features/plp/ProductListing";
+import { GridSkeleton } from "@/features/plp/states/GridSkeleton";
 
 export default function Home() {
   return (
@@ -7,8 +8,7 @@ export default function Home() {
       <h1 className="mb-6 text-2xl font-bold">Products</h1>
       {/* ProductListing reads the URL (useSearchParams), so it needs a Suspense
           boundary to keep the rest of the page prerenderable. */}
-      {/* TODO step 7: use the grid skeleton as the fallback. */}
-      <Suspense fallback={<p className="text-gray-500">Loading products…</p>}>
+      <Suspense fallback={<GridSkeleton />}>
         <ProductListing />
       </Suspense>
     </main>
